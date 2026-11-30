@@ -4,6 +4,7 @@ import { backend } from '../../backend';
 import { shopConfig } from '../../config/shop.config';
 import { fmtDate, fmtMoney, movementLabel, orderStatusLabel, requestStatusLabel } from '../../core/format';
 import { usePlugins } from '../../core/plugins';
+import { searchProducts } from '../../core/search';
 import type { CustomerRequest, MovementType, OrderStatus, Product, RequestStatus, Role } from '../../core/types';
 import { Empty, ProductImage, Stat, StockBadge } from '../../components/ui';
 import { useAuth } from '../../state/auth';
@@ -78,8 +79,8 @@ export function InventoryPage() {
   const low = params.get('bajo') === '1';
   const { data: products = [], reload, setData } = useAsync(() => backend.products.list({ includeInactive: inactive, onlyLowStock: low }), [inactive, low]);
   const filtered = useMemo(() => {
-    const t = q.toLowerCase();
-    return products.filter((p) => (!cat || p.category === cat) && (!t || [p.name, p.sku, p.barcode, p.gameSystem, p.publisher, p.location].some((x) => x?.toLowerCase().includes(t))));
+    const inCat = cat ? products.filter((p) => p.category === cat) : products;
+    return searchProducts(inCat, q, { staff: true }).items;
   }, [products, q, cat]);
 
   const quick = async (p: Product, delta: number) => {

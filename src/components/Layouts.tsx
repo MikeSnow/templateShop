@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { backend } from '../backend';
 import { shopConfig } from '../config/shop.config';
 import { events } from '../core/events';
@@ -78,7 +78,11 @@ export function StoreLayout() {
   const { user, isStaff, logout } = useAuth();
   const { count } = useCart();
   const nav = useNavigate();
-  const [q, setQ] = useState('');
+  const loc = useLocation();
+  const [params] = useSearchParams();
+  const urlQ = loc.pathname === '/catalogo' ? params.get('q') ?? '' : '';
+  const [q, setQ] = useState(urlQ);
+  useEffect(() => setQ(urlQ), [urlQ]);
   return (
     <>
       <DemoBanner />
@@ -94,10 +98,11 @@ export function StoreLayout() {
           className="search"
           onSubmit={(e) => {
             e.preventDefault();
-            nav(`/catalogo?q=${encodeURIComponent(q)}`);
+            const t = q.trim();
+            nav(t ? `/catalogo?q=${encodeURIComponent(t)}` : '/catalogo');
           }}
         >
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar miniaturas, juegos, pinturas…" aria-label="Buscar" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar miniaturas, juegos, pinturas…" aria-label="Buscar" />
         </form>
         <nav className="header-actions">
           <NavLink to="/catalogo">Catálogo</NavLink>

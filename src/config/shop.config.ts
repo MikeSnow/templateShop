@@ -98,6 +98,28 @@ export const shopConfig = {
     { value: 'Wizards of the Coast', keywords: ['wizards of the coast'] },
     { value: 'Gamegenic', keywords: ['gamegenic'] },
   ] as KeywordRule[],
+
+  /** Abreviaturas del buscador: lo que escribe el cliente → palabra que aparece en los productos */
+  searchAliases: {
+    '40k': '40000',
+    'w40k': '40000',
+    'wh40k': '40000',
+    'aos': 'sigmar',
+    'sbg': 'anillos',
+    'lotr': 'anillos',
+    'mtg': 'magic',
+    'dnd': 'dragons',
+    'tow': 'old',
+    'hh': 'heresy',
+    'pincel': 'brush',
+    'brush': 'pincel',
+    'paint': 'pintura',
+    'dados': 'dice',
+    'dice': 'dados',
+    'fundas': 'sleeves',
+    'sleeves': 'fundas',
+    'marines': 'marine',
+  } as Record<string, string>,
 };
 
 export type ShopConfig = typeof shopConfig;

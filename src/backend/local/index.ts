@@ -9,6 +9,7 @@ import { shopConfig } from '../../config/shop.config';
 import { hashPassword, randomToken, sha256, verifyPassword } from '../../core/crypto';
 import { events } from '../../core/events';
 import { normalize } from '../../core/format';
+import { searchProducts } from '../../core/search';
 import type {
   AppNotification,
   AuditEntry,
@@ -442,14 +443,12 @@ export class LocalBackend implements ShopBackend {
       if (query.gameSystem) items = items.filter((p) => p.gameSystem === query.gameSystem);
       if (query.inStockOnly) items = items.filter((p) => p.stock > 0);
       if (query.onlyLowStock) items = items.filter((p) => p.active && p.stock <= p.minStock);
-      if (query.q) {
-        const terms = normalize(query.q).split(/\s+/).filter(Boolean);
-        items = items.filter((p) => {
-          const hay = normalize([p.name, p.sku, p.barcode, p.category, p.gameSystem, p.faction, p.publisher, ...p.tags].filter(Boolean).join(' '));
-          return terms.every((t) => hay.includes(t));
-        });
+      if (query.q?.trim()) {
+        // Ordenado por relevancia; si nada contiene todas las palabras, muestra lo más parecido
+        items = searchProducts(items, query.q.slice(0, 200), { staff, partialFallback: true }).items;
+      } else {
+        items.sort((a, b) => a.name.localeCompare(b.name, 'es'));
       }
-      items.sort((a, b) => a.name.localeCompare(b.name, 'es'));
       return items.map((p) => sanitizeProduct(p, staff));
     },
 

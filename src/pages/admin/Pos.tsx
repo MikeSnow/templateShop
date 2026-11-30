@@ -3,6 +3,7 @@ import { backend } from '../../backend';
 import { ScanInput } from '../../components/ScanInput';
 import { shopConfig } from '../../config/shop.config';
 import { fmtDate, fmtMoney, parseMoney } from '../../core/format';
+import { searchProducts } from '../../core/search';
 import type { Order, Product } from '../../core/types';
 import { toast } from '../../state/toast';
 import { useAction, useAsync } from '../../state/useAsync';
@@ -24,8 +25,7 @@ export function PosPage() {
 
   const matches = useMemo(() => {
     if (search.trim().length < 2) return [];
-    const q = search.toLowerCase();
-    return products.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).slice(0, 8);
+    return searchProducts(products, search, { staff: true, limit: 8 }).items;
   }, [search, products]);
 
   const add = (product: Product) => {

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { backend } from '../backend';
 import { shopConfig } from '../config/shop.config';
 import { fmtMoney } from '../core/format';
+import { searchProducts } from '../core/search';
 import { Empty, ProductCard, ProductImage, StockBadge } from '../components/ui';
 import { Modal } from '../components/Modal';
 import { useAuth } from '../state/auth';
@@ -78,13 +79,24 @@ export function CatalogPage() {
     const next = new URLSearchParams(params);
     if (val) next.set(k, val);
     else next.delete(k);
-    setParams(next);
+    setParams(next, { replace: k === 'q' });
   };
+  // Caja de búsqueda controlada: se sincroniza con la URL (p.ej. al buscar desde la cabecera)
+  // y busca sola al dejar de escribir
+  const [text, setText] = useState(q);
+  useEffect(() => setText(q), [q]);
+  useEffect(() => {
+    if (text.trim() === q.trim()) return;
+    const t = setTimeout(() => set('q', text.trim()), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  const approximate = !!q.trim() && products.length > 0 && searchProducts(products, q).items.length === 0;
   return (
     <div className="page">
-      <h1>Catálogo</h1>
+      <h1>{q ? <>Resultados para «{q}»</> : 'Catálogo'}</h1>
       <div className="filters">
-        <input placeholder="Buscar…" defaultValue={q} onKeyDown={(e) => e.key === 'Enter' && set('q', (e.target as HTMLInputElement).value)} aria-label="Buscar" />
+        <input type="search" placeholder="Buscar…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && set('q', text.trim())} aria-label="Buscar" />
         <select value={cat} onChange={(e) => set('cat', e.target.value)} aria-label="Categoría">
           <option value="">Todas las categorías</option>
           {shopConfig.categories.map((c) => <option key={c}>{c}</option>)}
@@ -95,6 +107,7 @@ export function CatalogPage() {
         </select>
         <label className="check"><input type="checkbox" checked={stock} onChange={(e) => set('stock', e.target.checked ? '1' : '')} /> Solo en stock</label>
       </div>
+      {!loading && approximate && <p className="muted">No hay nada que contenga todas esas palabras; te mostramos lo más parecido.</p>}
       {!loading && products.length === 0 && <Empty>No hay productos que coincidan. <Link to="/cuenta/peticion">¿Quieres que lo pidamos?</Link></Empty>}
       <div className="grid">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
     </div>
